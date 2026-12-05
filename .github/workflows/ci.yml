@@ -17,6 +17,7 @@ jobs:
   verify:
     name: Verify
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -43,10 +44,11 @@ jobs:
       - name: Verify embedded WASI reproducibility
         run: |
           go generate ./...
-          git diff --exit-code internal/esgen/protoc-gen-es.wasm.gz THIRD_PARTY_LICENSE
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
 
       - name: Test
         run: go test -race -v ./...
 
       - name: Vulnerability scan
-        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...

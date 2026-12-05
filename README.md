@@ -8,7 +8,7 @@ Each invocation runs inside an isolated WASI runtime with no host filesystem acc
 
 ## Installation
 
-Install the `protoc-gen-es` binary into your Go bin directory with `go install`:
+Install the `protoc-gen-es` binary into your Go bin directory with `go install` (requires Go 1.27 or later):
 
 ```bash
 go install github.com/uthereal/protoc-gen-es-wasm/cmd/protoc-gen-es@latest
@@ -55,4 +55,4 @@ If you discover a security vulnerability, report it privately through [GitHub's 
 
 ## License
 
-`protoc-gen-es-wasm` is open-sourced software licensed under the [MIT license](LICENSE). The embedded `protoc-gen-es` WASI binary is distributed under its upstream [MIT license](THIRD_PARTY_LICENSE).
+`protoc-gen-es-wasm` is open-sourced software licensed under the [MIT license](LICENSE). The embedded `protoc-gen-es` WASI binary bundles `@bufbuild/protoc-gen-es` (Apache-2.0) and `wasilibs/go-protoc-gen-es` (MIT); see [THIRD_PARTY_LICENSE](THIRD_PARTY_LICENSE) for full third-party license notices.

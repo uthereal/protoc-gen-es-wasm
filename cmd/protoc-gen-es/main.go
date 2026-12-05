@@ -12,18 +12,37 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
+	"os/signal"
+	"syscall"
+
+	"github.com/tetratelabs/wazero/sys"
 
 	"github.com/uthereal/protoc-gen-es-wasm/internal/esgen"
 )
 
 // main executes the embedded protoc-gen-es WASI plugin as a protoc CLI plugin.
 func main() {
-	err := esgen.Run(context.Background(), os.Stdin, os.Stdout, os.Stderr)
+	os.Exit(run())
+}
+
+// run executes protoc-gen-es with signal handling and returns the exit code.
+func run() int {
+	ctx, stop := signal.NotifyContext(
+		context.Background(), os.Interrupt, syscall.SIGTERM,
+	)
+	defer stop()
+
+	err := esgen.Run(ctx, os.Stdin, os.Stdout, os.Stderr)
 	if err != nil {
+		exitErr, ok := errors.AsType[*sys.ExitError](err)
+		if ok {
+			return int(exitErr.ExitCode())
+		}
 		_, _ = fmt.Fprintf(os.Stderr, "protoc-gen-es: %v\n", err)
-		os.Exit(1)
+		return 1
 	}
-	os.Exit(0)
+	return 0
 }
