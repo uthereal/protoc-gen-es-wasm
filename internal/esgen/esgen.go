@@ -23,6 +23,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"slices"
 	"sync"
 
@@ -57,7 +59,7 @@ var loadCompiledWasm = sync.OnceValues(func() (*compiledWasm, error) {
 	}
 
 	ctx := context.Background()
-	rt := wazero.NewRuntime(ctx)
+	rt := wazero.NewRuntimeWithConfig(ctx, newRuntimeConfig())
 	_, err = wasi_snapshot_preview1.Instantiate(ctx, rt)
 	if err != nil {
 		_ = rt.Close(ctx)
@@ -72,6 +74,24 @@ var loadCompiledWasm = sync.OnceValues(func() (*compiledWasm, error) {
 
 	return &compiledWasm{rt: rt, mod: mod}, nil
 })
+
+// newRuntimeConfig builds the wazero RuntimeConfig with context cancellation
+// enabled and an on-disk compilation cache when available.
+func newRuntimeConfig() wazero.RuntimeConfig {
+	cfg := wazero.NewRuntimeConfig().WithCloseOnContextDone(true)
+	cacheDir, err := os.UserCacheDir()
+	if err != nil {
+		return cfg
+	}
+
+	cache, err := wazero.NewCompilationCacheWithDir(
+		filepath.Join(cacheDir, "protoc-gen-es-wasm"),
+	)
+	if err != nil {
+		return cfg
+	}
+	return cfg.WithCompilationCache(cache)
+}
 
 // New constructs a Generator backed by the embedded protoc-gen-es WASI module.
 func New(opts ...Option) Generator {

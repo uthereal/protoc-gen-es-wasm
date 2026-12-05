@@ -93,8 +93,29 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("failed to read %s -> %w", licensePath, err)
 	}
+
+	var notices bytes.Buffer
+	notices.WriteString("Third-Party Licenses\n")
+	notices.WriteString("====================\n\n")
+	notices.WriteString("This repository embeds a prebuilt WASI binary from ")
+	notices.WriteString(wasilibsModule + " (" + wasilibsVersion + "),\n")
+	notices.WriteString("which bundles the following upstream components:\n\n")
+	notices.WriteString("- @bufbuild/protoc-gen-es (bufbuild/protobuf-es): ")
+	notices.WriteString("Apache License 2.0\n")
+	notices.WriteString(
+		"  https://github.com/bufbuild/protobuf-es/blob/main/LICENSE\n",
+	)
+	notices.WriteString("- QuickJS WASI runtime (bundled in the WASI binary): ")
+	notices.WriteString("MIT License\n")
+	notices.WriteString("- wasilibs/go-protoc-gen-es wrapper: MIT License ")
+	notices.WriteString("(full text below)\n\n")
+	notices.WriteString("---\n\n")
+	notices.Write(licenseData)
+
 	err = os.WriteFile(
-		filepath.Join("..", "..", "THIRD_PARTY_LICENSE"), licenseData, 0o644,
+		filepath.Join("..", "..", "THIRD_PARTY_LICENSE"),
+		notices.Bytes(),
+		0o644,
 	)
 	if err != nil {
 		return fmt.Errorf("failed to write THIRD_PARTY_LICENSE -> %w", err)

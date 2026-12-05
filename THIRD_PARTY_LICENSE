@@ -1,3 +1,16 @@
+Third-Party Licenses
+====================
+
+This repository embeds a prebuilt WASI binary from github.com/wasilibs/go-protoc-gen-es/v2 (v2.17.0),
+which bundles the following upstream components:
+
+- @bufbuild/protoc-gen-es (bufbuild/protobuf-es): Apache License 2.0
+  https://github.com/bufbuild/protobuf-es/blob/main/LICENSE
+- QuickJS WASI runtime (bundled in the WASI binary): MIT License
+- wasilibs/go-protoc-gen-es wrapper: MIT License (full text below)
+
+---
+
 MIT License
 
 Copyright (c) wasilibs authors

@@ -2,10 +2,13 @@ package esgen_test
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/tetratelabs/wazero/sys"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/descriptorpb"
 	"google.golang.org/protobuf/types/pluginpb"
@@ -147,6 +150,51 @@ func TestRun(t *testing.T) {
 			assert.Empty(t, resp.GetError())
 			require.Len(t, resp.GetFile(), 1)
 			assert.Equal(t, tt.wantFileName, resp.GetFile()[0].GetName())
+		})
+	}
+
+	errTests := []struct {
+		name      string
+		stdin     []byte
+		cancelCtx bool
+		checkErr  func(t *testing.T, err error)
+	}{
+		{
+			name:      "cancelled context aborts execution",
+			cancelCtx: true,
+			checkErr: func(t *testing.T, err error) {
+				assert.ErrorIs(t, err, context.Canceled)
+			},
+		},
+		{
+			name:  "malformed protobuf stdin returns non-zero exit error",
+			stdin: []byte("not-valid-protobuf-wire-bytes"),
+			checkErr: func(t *testing.T, err error) {
+				exitErr, ok := errors.AsType[*sys.ExitError](err)
+				require.True(t, ok)
+				assert.NotZero(t, exitErr.ExitCode())
+			},
+		},
+	}
+
+	for _, tt := range errTests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := t.Context()
+			if tt.cancelCtx {
+				var cancel context.CancelFunc
+				ctx, cancel = context.WithCancel(ctx)
+				cancel()
+			}
+
+			var outBuf bytes.Buffer
+			var errBuf bytes.Buffer
+			err := esgen.Run(
+				ctx, bytes.NewReader(tt.stdin), &outBuf, &errBuf,
+			)
+			require.Error(t, err)
+			tt.checkErr(t, err)
 		})
 	}
 }
