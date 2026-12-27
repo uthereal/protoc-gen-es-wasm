@@ -8,8 +8,8 @@ on:
 permissions: {}
 
 jobs:
-  build:
-    name: Build and Verify
+  verify:
+    name: Verify
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -24,6 +24,7 @@ jobs:
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          check-latest: true
           cache: false
 
       - name: Verify embedded WASI reproducibility
@@ -32,8 +33,23 @@ jobs:
           git diff --exit-code
           test -z "$(git status --porcelain)"
 
+      - name: Check formatting
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "Unformatted files:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Vet
+        run: go vet ./...
+
       - name: Test
-        run: go test -race ./...
+        run: go test -count=1 -race ./...
+
+      - name: Vulnerability scan
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 
       - name: Build release binaries
         env:
@@ -70,9 +86,9 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
-  publish:
-    name: Attest and Publish
-    needs: build
+  release:
+    name: Release
+    needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: release
